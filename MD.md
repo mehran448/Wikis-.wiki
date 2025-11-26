@@ -29,61 +29,61 @@ Note: adapt field names and types to match existing `graph-api/src/entities/jobs
 
 1) SharedJob (collection: `shared_jobs`)
 
-{
-  _id: ObjectId,
-  parentTenantId: string, // tenant id of origin
-  parentJobId: ObjectId, // canonical job id in parent
-  childTenantIds: [string], // tenants granted access
-  permissions: { // optional, per-child override allowed in future
-    default: { read: true, write: false, execute: true }
-  },
-  sharedSnapshot: { /* canonical snapshot of fields to copy downstream (price, items, notes, workflowTemplateId, etc) */ },
-  workflowTemplateId?: ObjectId, // template reference from parent
-  syncPolicy: { // optimistic defaults
-    realtime: true, // push changes immediately
-    persistedEvents: true, // always create JobSyncEvent
-    allowChildUpdates: false, // whether child can propose updates back
-    conflictResolution: 'parent-wins' // or 'last-writer' or custom
-  },
-  status: 'active' | 'revoked' | 'archived',
-  createdAt, updatedAt, createdBy
-}
+`{`
+  `_id: ObjectId,`
+  `parentTenantId: string, // tenant id of origin`
+  `parentJobId: ObjectId, // canonical job id in parent`
+  `childTenantIds: [string], // tenants granted access`
+  `permissions: { // optional, per-child override allowed in future`
+    `default: { read: true, write: false, execute: true }`
+  `},`
+  `sharedSnapshot: { /* canonical snapshot of fields to copy downstream (price, items, notes, workflowTemplateId, etc) */ },`
+  `workflowTemplateId?: ObjectId, // template reference from parent`
+  `syncPolicy: { // optimistic defaults`
+    `realtime: true, // push changes immediately`
+    `persistedEvents: true, // always create JobSyncEvent`
+    `allowChildUpdates: false, // whether child can propose updates back`
+    `conflictResolution: 'parent-wins' // or 'last-writer' or custom`
+  `},`
+  `status: 'active' | 'revoked' | 'archived',`
+  `createdAt, updatedAt, createdBy`
+`}`
 
 2) Child Job (collection: `jobs` in child tenant)
 
 Child-local documents include a pointer back to the parent and a local execution state.
 
-{
-  _id, // local id
-  parentJobId: ObjectId, // parent canonical id
-  parentTenantId: string,
-  sharedJobId: ObjectId, // pointer to the SharedJob metadata
-  snapshot: { /* fields copied from parent and kept in sync per policy */ },
-  localState: { // allocation/driver/eta specific
-    assignedDriverId?: string,
-    route: {...},
-    localNotes: string[],
-    status: 'pending' | 'accepted' | 'in_progress' | 'completed' | 'cancelled'
-  },
-  version: number, // optimistic concurrency for child-local updates
-  createdAt, updatedAt
-}
+`{`
+  `_id, // local id`
+  `parentJobId: ObjectId, // parent canonical id`
+  `parentTenantId: string,`
+  `sharedJobId: ObjectId, // pointer to the SharedJob metadata`
+  `snapshot: { /* fields copied from parent and kept in sync per policy */ },`
+  `localState: { // allocation/driver/eta specific`
+    `assignedDriverId?: string,`
+    `route: {...},`
+    `localNotes: string[],`
+    `status: 'pending' | 'accepted' | 'in_progress' | 'completed' | 'cancelled'`
+  `},`
+  `version: number, // optimistic concurrency for child-local updates`
+  `createdAt, updatedAt`
+`}`
 
 3) JobSyncEvent (collection: `job_sync_events`)
 
 Persisted event log for auditing and recovery.
 
-{
-  _id,
-  parentJobId: ObjectId,
-  sharedJobId: ObjectId,
-  eventType: 'share'|'update'|'revoke'|'child-update'|'comment'|'assignment',
-  payload: { /* delta or full snapshot */ },
-  targetTenants: [string],
-  status: 'pending'|'applied'|'failed',
-  attempts: number,
-  createdAt, processedAt
-}
+`{`
+  `_id,`
+  `parentJobId: ObjectId,`
+  `sharedJobId: ObjectId,`
+  `eventType: 'share'|'update'|'revoke'|'child-update'|'comment'|'assignment',`
+  `payload: { /* delta or full snapshot */ },`
+  `targetTenants: [string],`
+  `status: 'pending'|'applied'|'failed',`
+  `attempts: number,`
+  `createdAt, processedAt`
+`}`
 
 ## Sync Architecture
 
